@@ -654,7 +654,7 @@ def write_portal_files(
 <body>
   <div class="wrap">
     <h1>EluvixOS Official APT Repository</h1>
-    <p>Signed Debian 13 (Trixie) &amp; Ubuntu 24.04 package repository for <code>axonwall</code>, <code>eluvixos-minimal</code>, <code>eluvixos-vault</code>, and <code>eluvixos-k3s-storage</code>.</p>
+    <p>Signed Debian 13 (Trixie) &amp; Ubuntu 24.04 package repository for <code>eluvixos</code>, <code>eluvixos-minimal</code>, <code>eluvixos-vault</code>, and <code>eluvixos-k3s-storage</code>.</p>
 
     <div class="card">
       <strong>Signing Key Fingerprint:</strong> <code>{html.escape(pretty_fpr)}</code><br>
@@ -670,11 +670,11 @@ def write_portal_files(
     <pre>sudo install -m 0755 -d /usr/share/keyrings
 curl -fsSL https://apt.eluvix.com/eluvixos-archive-keyring.gpg | sudo tee /usr/share/keyrings/eluvixos-archive-keyring.gpg &gt;/dev/null
 curl -fsSL https://apt.eluvix.com/eluvixos.sources | sudo tee /etc/apt/sources.list.d/eluvixos.sources &gt;/dev/null
-sudo apt update &amp;&amp; sudo apt install axonwall</pre>
+sudo apt update &amp;&amp; sudo apt install eluvixos</pre>
 
     <h2>Rolling Channel (<code>rolling</code>)</h2>
     <pre>curl -fsSL https://apt.eluvix.com/eluvixos-rolling.sources | sudo tee /etc/apt/sources.list.d/eluvixos.sources &gt;/dev/null
-sudo apt update &amp;&amp; sudo apt install axonwall</pre>
+sudo apt update &amp;&amp; sudo apt install eluvixos</pre>
 
     <div class="card warn">
       <strong>Dual-Root ZFS A/B Appliance Note:</strong> If you installed EluvixOS using the Appliance ISO Dual-Root ZFSBootMenu layout, continue upgrading with <code>eluvixos-update</code> instead of adding <code>eluvixos.sources</code> so <code>apt upgrade</code> does not modify active Slot A outside slot rotation.
@@ -702,7 +702,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build signed EluvixOS APT repository")
     parser.add_argument("--output-dir", default="_site")
     parser.add_argument("--keyring", default="keys/eluvixos-archive-keyring.gpg")
-    parser.add_argument("--pubkey-asc", default="keys/axonwall-archive-keyring.asc")
+    parser.add_argument("--pubkey-asc", default="keys/eluvixos-archive-keyring.asc")
     parser.add_argument("--release-pubkeys-dir", default="keys/release-signing")
     parser.add_argument("--github-repo", help="Fetch releases from GitHub owner/repo")
     parser.add_argument("--max-stable", type=int, default=5)

@@ -74,7 +74,7 @@ EOF
 gpg --batch --gen-key "${TMP_DIR}/gpg-batch" >/dev/null 2>&1
 FPR="$(gpg --batch --with-colons --fingerprint | awk -F: '/^fpr:/ {print $10; exit}')"
 gpg --batch --yes --export "${FPR}" > "${TMP_DIR}/keys/eluvixos-archive-keyring.gpg"
-gpg --batch --yes --armor --export "${FPR}" > "${TMP_DIR}/keys/axonwall-archive-keyring.asc"
+gpg --batch --yes --armor --export "${FPR}" > "${TMP_DIR}/keys/eluvixos-archive-keyring.asc"
 gpg --batch --yes --armor --export-secret-keys "${FPR}" > "${TMP_DIR}/apt-priv.asc"
 
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "${TMP_DIR}/rel-priv.pem" 2>/dev/null
@@ -97,7 +97,7 @@ printf 'deadbeef' > "${TMP_DIR}/bad-pool/axonwall_0.16.7_amd64.deb.sha256.sig"
 if python3 "${REPO_ROOT}/scripts/build-apt-repo.py" \
   --output-dir "${TMP_DIR}/bad-site" \
   --keyring "${TMP_DIR}/keys/eluvixos-archive-keyring.gpg" \
-  --pubkey-asc "${TMP_DIR}/keys/axonwall-archive-keyring.asc" \
+  --pubkey-asc "${TMP_DIR}/keys/eluvixos-archive-keyring.asc" \
   --release-pubkeys-dir "${TMP_DIR}/keys/release-signing" \
   --gpg-private-key-file "${TMP_DIR}/apt-priv.asc" \
   --local-stable "v0.16.7=${TMP_DIR}/bad-pool" \
@@ -111,7 +111,7 @@ echo "[+] Building APT repo into ${TMP_DIR}/site..."
 python3 "${REPO_ROOT}/scripts/build-apt-repo.py" \
   --output-dir "${TMP_DIR}/site" \
   --keyring "${TMP_DIR}/keys/eluvixos-archive-keyring.gpg" \
-  --pubkey-asc "${TMP_DIR}/keys/axonwall-archive-keyring.asc" \
+  --pubkey-asc "${TMP_DIR}/keys/eluvixos-archive-keyring.asc" \
   --release-pubkeys-dir "${TMP_DIR}/keys/release-signing" \
   --gpg-private-key-file "${TMP_DIR}/apt-priv.asc" \
   --local-stable "v0.16.7=${TMP_DIR}/pool/v0.16.7" \
