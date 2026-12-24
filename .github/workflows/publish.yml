@@ -1,0 +1,83 @@
+name: Build & Publish EluvixOS APT Repository
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [ eluvixos-release ]
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Signed APT Metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build Signed APT Index & Portal
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ELUVIXOS_APT_GPG_PRIVATE_KEY: ${{ secrets.ELUVIXOS_APT_GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          python3 scripts/build-apt-repo.py \
+            --github-repo Eluvixos/eluvixos \
+            --max-stable 5 \
+            --output-dir _site
+
+          for f in \
+            _site/eluvixos-archive-keyring.gpg \
+            _site/gpg.key \
+            _site/eluvixos.sources \
+            _site/eluvixos-rolling.sources \
+            _site/index.html \
+            _site/CNAME \
+            _site/dists/trixie/InRelease \
+            _site/dists/trixie/Release.gpg \
+            _site/dists/trixie/main/binary-amd64/Packages.gz \
+            _site/dists/stable/InRelease \
+            _site/dists/stable/Release.gpg \
+            _site/dists/rolling/InRelease \
+            _site/dists/rolling/Release.gpg; do
+            test -s "$f" || { echo "::error::Missing expected APT file: $f"; exit 1; }
+          done
+
+          site_bytes=$(du -sb _site | awk '{print $1}')
+          echo "_site total size: ${site_bytes} bytes"
+          if [ "${site_bytes}" -gt 10485760 ]; then
+            echo "::error::_site unexpectedly exceeds 10 MiB (${site_bytes} bytes); check that .deb binaries are not being copied into Pages output."
+            exit 1
+          fi
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ./_site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
