@@ -28,7 +28,7 @@ import urllib.request
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 DEB_FILENAME_RE = re.compile(
-    r"^(?P<pkg>axonwall(?:-(?:minimal|vault|k3s-storage))?)_"
+    r"^(?P<pkg>eluvixos(?:-(?:minimal|vault|beaver|k3s-storage))?)_"
     r"(?P<ver>[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)_"
     r"(?P<arch>amd64|arm64)\.deb$"
 )
@@ -71,7 +71,7 @@ def format_size(num_bytes: int) -> str:
 def http_get_json(url: str, token: Optional[str]) -> object:
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": "axonwall-apt-builder/1.0",
+        "User-Agent": "eluvixos-apt-builder/1.0",
         "X-GitHub-Api-Version": "2022-11-28",
     }
     if token:
@@ -82,7 +82,7 @@ def http_get_json(url: str, token: Optional[str]) -> object:
 
 
 def download_file(url: str, dest: pathlib.Path, token: Optional[str]) -> None:
-    headers = {"User-Agent": "axonwall-apt-builder/1.0"}
+    headers = {"User-Agent": "eluvixos-apt-builder/1.0"}
     if token and url.startswith("https://api.github.com/"):
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
@@ -654,7 +654,7 @@ def write_portal_files(
 <body>
   <div class="wrap">
     <h1>EluvixOS Official APT Repository</h1>
-    <p>Signed Debian 13 (Trixie) &amp; Ubuntu 24.04 package repository for <code>eluvixos</code>, <code>eluvixos-minimal</code>, <code>eluvixos-vault</code>, and <code>eluvixos-k3s-storage</code>.</p>
+    <p>Signed Debian 13 (Trixie) &amp; Ubuntu 24.04 package repository for <code>eluvixos</code>, <code>eluvixos-minimal</code>, <code>eluvixos-vault</code>, <code>eluvixos-beaver</code>, and <code>eluvixos-k3s-storage</code>.</p>
 
     <div class="card">
       <strong>Signing Key Fingerprint:</strong> <code>{html.escape(pretty_fpr)}</code><br>

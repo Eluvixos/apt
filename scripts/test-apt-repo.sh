@@ -35,8 +35,8 @@ Version: ${ver}
 Section: net
 Priority: optional
 Architecture: ${arch}
-Maintainer: EluvixOS Core Team <ops@axonwall.io>
-Homepage: https://axonwall.com
+Maintainer: EluvixOS Core Team <ops@eluvix.com>
+Homepage: https://eluvix.com
 Description: Synthetic test package for ${pkg} ${ver}
 EOF
   printf 'test payload %s %s\n' "${pkg}" "${ver}" > "${pkg_dir}/data/usr/share/${pkg}/version.txt"
@@ -67,7 +67,7 @@ Subkey-Type: RSA
 Subkey-Length: 2048
 Subkey-Usage: sign
 Name-Real: EluvixOS Test APT Signing Key
-Name-Email: test@axonwall.com
+Name-Email: test@eluvix.com
 Expire-Date: 0
 %commit
 EOF
@@ -82,7 +82,7 @@ openssl pkey -in "${TMP_DIR}/rel-priv.pem" -pubout -out "${TMP_DIR}/keys/release
 
 echo "[+] Creating synthetic stable (v0.16.6, v0.16.7) and rolling (0.16.7 + 0.16.8) .deb trees..."
 mkdir -p "${TMP_DIR}/pool/v0.16.6" "${TMP_DIR}/pool/v0.16.7" "${TMP_DIR}/pool/rolling-latest"
-for ed in axonwall eluvixos-minimal eluvixos-vault eluvixos-k3s-storage; do
+for ed in eluvixos eluvixos-minimal eluvixos-vault eluvixos-beaver eluvixos-k3s-storage; do
   make_deb "${TMP_DIR}/pool/v0.16.6" "${ed}" "0.16.6" "amd64" "${TMP_DIR}/rel-priv.pem"
   make_deb "${TMP_DIR}/pool/v0.16.7" "${ed}" "0.16.7" "amd64" "${TMP_DIR}/rel-priv.pem"
   # Populate rolling-latest with BOTH 0.16.7 and 0.16.8 to verify only highest semver is indexed
@@ -92,8 +92,8 @@ done
 
 echo "[+] Testing tamper detection (forged .sha256.sig must fail closed)..."
 mkdir -p "${TMP_DIR}/bad-pool"
-cp "${TMP_DIR}/pool/v0.16.7"/axonwall* "${TMP_DIR}/bad-pool/"
-printf 'deadbeef' > "${TMP_DIR}/bad-pool/axonwall_0.16.7_amd64.deb.sha256.sig"
+cp "${TMP_DIR}/pool/v0.16.7"/eluvixos* "${TMP_DIR}/bad-pool/"
+printf 'deadbeef' > "${TMP_DIR}/bad-pool/eluvixos_0.16.7_amd64.deb.sha256.sig"
 if python3 "${REPO_ROOT}/scripts/build-apt-repo.py" \
   --output-dir "${TMP_DIR}/bad-site" \
   --keyring "${TMP_DIR}/keys/eluvixos-archive-keyring.gpg" \
@@ -173,7 +173,7 @@ python3 "${TMP_DIR}/mock_server.py" "${TMP_DIR}/site" "${TMP_DIR}/pool" "${PORT}
 SERVER_PID=$!
 sleep 0.5
 
-if command -v docker >/dev/null 2>&1; then
+if command -v docker >/dev/null 2>&1 && docker run --rm debian:trixie true >/dev/null 2>&1; then
   echo "[+] Running live Debian 13 (trixie) apt-get verification in Docker..."
   docker run --rm --network host \
     -v "${TMP_DIR}/site/eluvixos-archive-keyring.gpg:/tmp/eluvixos-archive-keyring.gpg:ro" \
@@ -193,28 +193,28 @@ Signed-By: /usr/share/keyrings/eluvixos-archive-keyring.gpg
 EOF
       rm -f /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources
       apt-get update
-      apt-cache madison axonwall | grep -q '0.16.7'
-      apt-cache madison axonwall | grep -q '0.16.6'
-      apt-get install -y --download-only axonwall
-      apt-get install -y --download-only axonwall=0.16.6
-      apt-get install -y --download-only eluvixos-vault eluvixos-minimal eluvixos-k3s-storage
+      apt-cache madison eluvixos | grep -q '0.16.7'
+      apt-cache madison eluvixos | grep -q '0.16.6'
+      apt-get install -y --download-only eluvixos
+      apt-get install -y --download-only eluvixos=0.16.6
+      apt-get install -y --download-only eluvixos-vault eluvixos-minimal eluvixos-beaver eluvixos-k3s-storage
 
       # 2. Verify stable alias suite
       sed -i 's/Suites: trixie/Suites: stable/' /etc/apt/sources.list.d/eluvixos.sources
       apt-get update
-      apt-cache madison axonwall | grep -q '0.16.7'
+      apt-cache madison eluvixos | grep -q '0.16.7'
 
       # 3. Verify rolling suite (0.16.8 only)
       sed -i 's/Suites: stable/Suites: rolling/' /etc/apt/sources.list.d/eluvixos.sources
       apt-get update
-      apt-cache madison axonwall | grep -q '0.16.8'
-      if apt-cache madison axonwall | grep -q '0.16.7'; then
+      apt-cache madison eluvixos | grep -q '0.16.8'
+      if apt-cache madison eluvixos | grep -q '0.16.7'; then
         echo 'ERROR: rolling leaked 0.16.7' >&2
         exit 1
       fi
-      apt-get install -y --download-only axonwall=0.16.8
+      apt-get install -y --download-only eluvixos=0.16.8
     "
   echo "[✓] Debian 13 (trixie) apt-get verification passed across trixie, stable, and rolling!"
 else
-  echo "[i] Docker not available; skipping container apt-get test."
+  echo "[i] Docker not available or debian:trixie image unavailable; skipping container apt-get test."
 fi
