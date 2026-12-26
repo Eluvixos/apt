@@ -118,6 +118,15 @@ python3 "${REPO_ROOT}/scripts/build-apt-repo.py" \
   --local-stable "v0.16.6=${TMP_DIR}/pool/v0.16.6" \
   --local-rolling "rolling-latest=${TMP_DIR}/pool/rolling-latest"
 
+# Ensure every edition package was indexed (regression: the filename
+# regex once matched only axonwall*, silently dropping eluvixos-*).
+for ed in eluvixos eluvixos-minimal eluvixos-vault eluvixos-beaver eluvixos-k3s-storage; do
+  grep -q "^Package: ${ed}$" "${TMP_DIR}/site/dists/trixie/main/binary-amd64/Packages" || {
+    echo "[!] ERROR: edition ${ed} missing from trixie Packages index!" >&2
+    exit 1
+  }
+done
+
 # Ensure rolling only indexed 0.16.8, not 0.16.7
 if grep -q '0\.16\.7' "${TMP_DIR}/site/dists/rolling/main/binary-amd64/Packages"; then
   echo "[!] ERROR: rolling suite unexpectedly retained older version 0.16.7" >&2
