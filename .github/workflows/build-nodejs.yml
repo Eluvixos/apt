@@ -1,0 +1,60 @@
+name: Build & Publish Node.js 24 LTS (.deb)
+
+on:
+  workflow_dispatch:
+    inputs:
+      node_version:
+        description: "Node.js 24 LTS version (e.g. 24.24.0)"
+        required: true
+        default: "24.24.0"
+      deb_rev:
+        description: "Debian package revision"
+        required: true
+        default: "1eluvix1"
+      release_seq:
+        description: "GitHub release sequence suffix"
+        required: true
+        default: "1"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build-nodejs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build & sign nodejs amd64/arm64 .deb packages
+        env:
+          ELUVIXOS_APT_PACKAGES_SIGNING_KEY: ${{ secrets.ELUVIXOS_APT_PACKAGES_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "${ELUVIXOS_APT_PACKAGES_SIGNING_KEY:-}" ]; then
+            echo "::error::ELUVIXOS_APT_PACKAGES_SIGNING_KEY is missing"
+            exit 1
+          fi
+          keyfile="$(mktemp /tmp/pkg-sign.XXXXXX.key)"
+          trap 'rm -f "$keyfile"' EXIT
+          printf '%s\n' "${ELUVIXOS_APT_PACKAGES_SIGNING_KEY}" > "${keyfile}"
+          chmod +x scripts/build-nodejs-deb.sh
+          ./scripts/build-nodejs-deb.sh \
+            --version "${{ inputs.node_version }}" \
+            --rev "${{ inputs.deb_rev }}" \
+            --output-dir output/nodejs \
+            --sign-key "${keyfile}"
+
+      - name: Publish GitHub Release & trigger APT index rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="nodejs-v${{ inputs.node_version }}-${{ inputs.release_seq }}"
+          gh release upload "${TAG}" output/nodejs/* --clobber -R "${GITHUB_REPOSITORY}" \
+            || gh release create "${TAG}" output/nodejs/* \
+              --title "Node.js v${{ inputs.node_version }} LTS (${{ inputs.deb_rev }})" \
+              --notes "Sovereign upstream Node.js v${{ inputs.node_version }} LTS packages for apt.eluvix.com." \
+              -R "${GITHUB_REPOSITORY}"
+          gh workflow run publish.yml -R "${GITHUB_REPOSITORY}"

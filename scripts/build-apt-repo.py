@@ -28,7 +28,7 @@ import urllib.request
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 DEB_FILENAME_RE = re.compile(
-    r"^(?P<pkg>eluvixos(?:-(?:minimal|vault|beaver|k3s-storage))?)_"
+    r"^(?P<pkg>eluvixos(?:-(?:minimal|vault|beaver|k3s-storage))?|nodejs)_"
     r"(?P<ver>[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)_"
     r"(?P<arch>amd64|arm64)\.deb$"
 )
@@ -705,6 +705,8 @@ def main() -> int:
     parser.add_argument("--pubkey-asc", default="keys/eluvixos-archive-keyring.asc")
     parser.add_argument("--release-pubkeys-dir", default="keys/release-signing")
     parser.add_argument("--github-repo", help="Fetch releases from GitHub owner/repo")
+    parser.add_argument("--extra-github-repo", help="Additional GitHub owner/repo for runtime packages (e.g. Eluvixos/apt)")
+    parser.add_argument("--extra-tag-prefix", default="nodejs-v", help="Release tag prefix for --extra-github-repo")
     parser.add_argument("--max-stable", type=int, default=5)
     parser.add_argument("--local-stable", action="append", default=[], help="<tag>=<dir>")
     parser.add_argument("--local-rolling", help="<tag>=<dir>")
@@ -752,6 +754,24 @@ def main() -> int:
             stable_pkgs, rolling_pkgs = collect_github_releases(
                 args.github_repo, args.max_stable, pubkeys, work_dir, token
             )
+            if args.extra_github_repo:
+                extra_rels = http_get_json(
+                    f"https://api.github.com/repos/{args.extra_github_repo}/releases?per_page=20", token
+                )
+                if isinstance(extra_rels, list):
+                    matched_extra = [
+                        r for r in extra_rels
+                        if not r.get("draft")
+                        and not r.get("prerelease")
+                        and str(r.get("tag_name", "")).startswith(args.extra_tag_prefix)
+                        and any(DEB_FILENAME_RE.match(str(a.get("name", ""))) for a in (r.get("assets") or []))
+                    ]
+                    if matched_extra:
+                        extra_pkgs = ingest_github_release_assets(
+                            matched_extra[0], pubkeys, work_dir, token, latest_only=True
+                        )
+                        stable_pkgs = list(stable_pkgs) + extra_pkgs
+                        rolling_pkgs = list(rolling_pkgs) + extra_pkgs
         else:
             if not args.local_stable or not args.local_rolling:
                 raise RuntimeError("Provide either --github-repo or both --local-stable and --local-rolling")
